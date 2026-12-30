@@ -1,0 +1,6 @@
+{
+  "name": "RoomLedger",
+  "description": "Smart classroom availability and time-slot booking management system with live schedule tracking, user sign-in, and a connected full-stack API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

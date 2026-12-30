@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #f8f7fc;
+  --color-surface: #ffffff;
+  --color-ink: #161129;
+  --color-ink-muted: #5d5478;
+  --color-line: #e6e1f2;
+  --color-brand: #5b21b6;
+  --color-brand-hover: #4c1d95;
+  --color-brand-soft: #f3f0ff;
+  --color-brand-line: #ddd6fe;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid #e6e1f2;
+  box-shadow: 0 1px 2px rgba(22, 17, 41, 0.04);
+}
+
+.surface-card-hover {
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.surface-card-hover:hover {
+  border-color: #c4b5fd;
+  box-shadow: 0 10px 28px -12px rgba(91, 33, 182, 0.16), 0 2px 6px rgba(22, 17, 41, 0.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

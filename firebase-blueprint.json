@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile containing student/staff registration fields and isolated PII (email, phone).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "accountType": { "type": "string", "enum": ["student", "staff"] },
+        "campusId": { "type": "string", "maxLength": 32 },
+        "academicYearOrTitle": { "type": "string", "maxLength": 60 },
+        "phoneNumber": { "type": "string", "maxLength": 24 },
+        "registrationComplete": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "department",
+        "role",
+        "accountType",
+        "campusId",
+        "academicYearOrTitle",
+        "phoneNumber",
+        "registrationComplete",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Smart classroom catalog record managed by campus administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "code": { "type": "string", "maxLength": 24 },
+        "name": { "type": "string", "maxLength": 80 },
+        "building": { "type": "string", "maxLength": 60 },
+        "floor": { "type": "string", "maxLength": 24 },
+        "capacity": { "type": "number" },
+        "roomType": {
+          "type": "string",
+          "enum": ["Lecture Hall", "Computer Lab", "Design Studio", "Seminar Room", "Hardware Lab"]
+        },
+        "equipment": { "type": "array" },
+        "description": { "type": "string", "maxLength": 280 },
+        "imageUrl": { "type": "string", "maxLength": 240 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "building",
+        "floor",
+        "capacity",
+        "roomType",
+        "equipment",
+        "description",
+        "imageUrl",
+        "isActive",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Confirmed classroom reservation verified by phone call and keyed deterministically to prevent double bookings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "classroomId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "slotId": {
+          "type": "string",
+          "enum": [
+            "slot-0800",
+            "slot-0900",
+            "slot-1000",
+            "slot-1100",
+            "slot-1200",
+            "slot-1300",
+            "slot-1400",
+            "slot-1500",
+            "slot-1600",
+            "slot-1700"
+          ]
+        },
+        "bookedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "bookedByName": { "type": "string", "maxLength": 80 },
+        "requesterType": { "type": "string", "enum": ["student", "staff"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "department": { "type": "string", "maxLength": 80 },
+        "attendeeCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "phoneVerified": { "type": "boolean" },
+        "verificationRef": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "status": { "type": "string", "enum": ["confirmed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "classroomId",
+        "date",
+        "slotId",
+        "bookedByUid",
+        "bookedByName",
+        "requesterType",
+        "title",
+        "department",
+        "attendeeCount",
+        "notes",
+        "phoneVerified",
+        "verificationRef",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityEvent": {
+      "title": "Security Event",
+      "description": "Append-only audit trail entry recording registration, verification, and reservation actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "userName": { "type": "string", "maxLength": 80 },
+        "accountType": { "type": "string", "enum": ["student", "staff"] },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "registration_completed",
+            "profile_updated",
+            "call_verified",
+            "booking_created",
+            "booking_updated",
+            "booking_cancelled"
+          ]
+        },
+        "summary": { "type": "string", "maxLength": 180 },
+        "resourceRef": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "userName", "accountType", "eventType", "summary", "resourceRef", "createdAt"]
+    },
+    "AdminGrant": {
+      "title": "Admin Grant",
+      "description": "Server/admin-controlled marker granting administrator privileges.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student and staff profiles isolated per user (PII restricted to owner and admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Admin role membership documents."
+    },
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Active classroom records synced by administrators."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Non-PII confirmed classroom slot reservations verified by phone call and keyed by {classroomId}__{date}__{slotId}."
+    },
+    "/securityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Append-only security audit log accessible to the event owner and admins."
+    }
+  }
+}

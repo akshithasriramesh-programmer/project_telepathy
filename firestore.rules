@@ -1,0 +1,323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'akshithasriramesh@gmail.com' && request.auth.token.email_verified == true)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSlotId(slotId) {
+      return slotId in [
+        'slot-0800',
+        'slot-0900',
+        'slot-1000',
+        'slot-1100',
+        'slot-1200',
+        'slot-1300',
+        'slot-1400',
+        'slot-1500',
+        'slot-1600',
+        'slot-1700'
+      ];
+    }
+
+    function isSampleClassroomId(roomId) {
+      return roomId in [
+        'hall-a101',
+        'lab-b204',
+        'studio-c302',
+        'room-a105',
+        'seminar-d110',
+        'lab-b209'
+      ];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'department', 'role',
+          'accountType', 'campusId', 'academicYearOrTitle', 'phoneNumber',
+          'registrationComplete', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'department', 'role',
+          'accountType', 'campusId', 'academicYearOrTitle', 'phoneNumber',
+          'registrationComplete', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.role in ['member', 'admin']
+        && data.accountType in ['student', 'staff']
+        && data.campusId is string && data.campusId.size() <= 32
+        && data.academicYearOrTitle is string && data.academicYearOrTitle.size() <= 60
+        && data.phoneNumber is string && data.phoneNumber.size() <= 24
+        && data.registrationComplete is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data, userId) {
+      return data.keys().hasAll(['uid', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidClassroom(data, classroomId) {
+      return data.keys().hasAll([
+          'id', 'code', 'name', 'building', 'floor', 'capacity',
+          'roomType', 'equipment', 'description', 'imageUrl', 'isActive', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'name', 'building', 'floor', 'capacity',
+          'roomType', 'equipment', 'description', 'imageUrl', 'isActive', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == classroomId
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 24
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.building is string && data.building.size() >= 2 && data.building.size() <= 60
+        && data.floor is string && data.floor.size() >= 1 && data.floor.size() <= 24
+        && data.capacity is int && data.capacity >= 1 && data.capacity <= 500
+        && data.roomType in ['Lecture Hall', 'Computer Lab', 'Design Studio', 'Seminar Room', 'Hardware Lab']
+        && data.equipment is list && data.equipment.size() <= 8
+        && (data.equipment.size() == 0 || (data.equipment[0] is string && data.equipment[0].size() <= 60))
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 280
+        && data.imageUrl is string && data.imageUrl.size() <= 240
+        && data.isActive is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'id', 'classroomId', 'date', 'slotId', 'bookedByUid', 'bookedByName',
+          'requesterType', 'title', 'department', 'attendeeCount', 'notes',
+          'phoneVerified', 'verificationRef', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'classroomId', 'date', 'slotId', 'bookedByUid', 'bookedByName',
+          'requesterType', 'title', 'department', 'attendeeCount', 'notes',
+          'phoneVerified', 'verificationRef', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == bookingId
+        && isValidId(data.classroomId)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isValidSlotId(data.slotId)
+        && bookingId == (data.classroomId + '__' + data.date + '__' + data.slotId)
+        && isValidId(data.bookedByUid)
+        && data.bookedByName is string && data.bookedByName.size() >= 1 && data.bookedByName.size() <= 80
+        && data.requesterType in ['student', 'staff']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 90
+        && data.department is string && data.department.size() >= 2 && data.department.size() <= 80
+        && data.attendeeCount is int && data.attendeeCount >= 1 && data.attendeeCount <= 500
+        && data.notes is string && data.notes.size() <= 300
+        && data.phoneVerified is bool
+        && data.verificationRef is string && data.verificationRef.size() >= 6 && data.verificationRef.size() <= 32
+        && data.status == 'confirmed'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userName', 'accountType', 'eventType', 'summary', 'resourceRef', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userName', 'accountType', 'eventType', 'summary', 'resourceRef', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == eventId
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && data.accountType in ['student', 'staff']
+        && data.eventType in [
+          'registration_completed',
+          'profile_updated',
+          'call_verified',
+          'booking_created',
+          'booking_updated',
+          'booking_cancelled'
+        ]
+        && data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 180
+        && data.resourceRef is string && data.resourceRef.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // --- /users/{userId}: Private PII-isolated student/staff profiles ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedEmail()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().role == 'member'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'department',
+              'accountType',
+              'campusId',
+              'academicYearOrTitle',
+              'phoneNumber',
+              'registrationComplete',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- /admins/{userId}: Role grants ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminGrant(incoming(), userId) && incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- /classrooms/{classroomId}: Campus room catalog ---
+    match /classrooms/{classroomId} {
+      allow get: if isSignedIn() && isValidId(classroomId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+
+      allow create: if isAdmin()
+        && isValidId(classroomId)
+        && isValidClassroom(incoming(), classroomId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(classroomId)
+        && isValidClassroom(incoming(), classroomId)
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(classroomId);
+    }
+
+    // --- /bookings/{bookingId}: Non-PII confirmed reservations ---
+    // Deterministic ID {classroomId}__{date}__{slotId} prevents double booking atomically.
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (
+        existing().status == 'confirmed'
+        || existing().bookedByUid == request.auth.uid
+        || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().status == 'confirmed'
+        || existing().bookedByUid == request.auth.uid
+        || isAdmin()
+      );
+
+      allow create: if isVerifiedEmail()
+        && isValidId(bookingId)
+        && isValidBooking(incoming(), bookingId)
+        && incoming().bookedByUid == request.auth.uid
+        && incoming().phoneVerified == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSampleClassroomId(incoming().classroomId)
+          || exists(/databases/$(database)/documents/classrooms/$(incoming().classroomId))
+        );
+
+      allow update: if isVerifiedEmail()
+        && isValidId(bookingId)
+        && isValidBooking(incoming(), bookingId)
+        && (
+          isAdmin()
+          || (
+            existing().bookedByUid == request.auth.uid
+            && incoming().bookedByUid == existing().bookedByUid
+            && incoming().classroomId == existing().classroomId
+            && incoming().date == existing().date
+            && incoming().slotId == existing().slotId
+            && incoming().requesterType == existing().requesterType
+            && incoming().phoneVerified == existing().phoneVerified
+            && incoming().verificationRef == existing().verificationRef
+            && incoming().createdAt == existing().createdAt
+            && incoming().status == existing().status
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'department', 'attendeeCount', 'notes', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedEmail()
+        && isValidId(bookingId)
+        && (isAdmin() || existing().bookedByUid == request.auth.uid);
+    }
+
+    // --- /securityEvents/{eventId}: Append-only security audit trail ---
+    match /securityEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedEmail()
+        && isValidId(eventId)
+        && isValidSecurityEvent(incoming(), eventId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+  }
+}
